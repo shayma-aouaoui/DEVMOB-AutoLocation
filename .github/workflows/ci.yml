@@ -1,0 +1,100 @@
+name: DEVMOB-AutoLocation CI
+
+on:
+  push:
+    branches: [main, "inc*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # 1. Always validate Docker Compose configuration
+  validate-infra:
+    name: Validate Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check docker-compose syntax
+        run: docker compose -f infra/docker-compose.yml config --quiet
+
+  # 2. Backend Spring Boot tests (activates automatically once pom.xml exists)
+  backend-tests:
+    name: Backend Microservices (Java 17)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if any Spring Boot service exists
+        id: check
+        run: |
+          if ls backend/*/pom.xml >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No Spring Boot services scaffolded yet — skipping."
+          fi
+      - uses: actions/setup-java@v5
+        if: steps.check.outputs.exists == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run Maven tests for present services
+        if: steps.check.outputs.exists == 'true'
+        run: |
+          for pom in backend/*/pom.xml; do
+            echo "Testing $(dirname "$pom")..."
+            mvn -f "$pom" -B test
+          done
+
+  # 3. Flutter Mobile App (activates automatically once pubspec.yaml exists)
+  flutter-tests:
+    name: Flutter Mobile App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if Flutter project exists
+        id: check
+        run: |
+          if [ -f "mobile_flutter/pubspec.yaml" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: subosito/flutter-action@v2
+        if: steps.check.outputs.exists == 'true'
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze and test Flutter
+        if: steps.check.outputs.exists == 'true'
+        working-directory: mobile_flutter
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+  # 4. Angular Admin Web (activates automatically once package.json exists)
+  angular-build:
+    name: Angular Admin Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check if Angular project exists
+        id: check
+        run: |
+          if [ -f "admin_angular/package.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: admin_angular/package-lock.json
+      - name: Install and build Angular
+        if: steps.check.outputs.exists == 'true'
+        working-directory: admin_angular
+        run: |
+          npm ci
+          npm run build

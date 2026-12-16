@@ -1,0 +1,58 @@
+# ==========================================
+# DEVMOB-AutoLocation Monorepo .gitignore
+# ==========================================
+
+# Environment & Secrets (NEVER commit real keys)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Java / Maven / Spring Boot
+backend/**/target/
+backend/**/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# Flutter / Dart
+mobile_flutter/.dart_tool/
+mobile_flutter/.packages
+mobile_flutter/build/
+mobile_flutter/.flutter-plugins
+mobile_flutter/.flutter-plugins-dependencies
+mobile_flutter/android/.gradle/
+mobile_flutter/android/local.properties
+mobile_flutter/ios/Pods/
+mobile_flutter/ios/.symlinks/
+mobile_flutter/coverage/
+
+# Angular / Node.js
+admin_angular/node_modules/
+admin_angular/dist/
+admin_angular/.angular/
+admin_angular/coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker & Local Data Volumes
+infra/data/
+*.pid
+
+*.md
+*.pdf
