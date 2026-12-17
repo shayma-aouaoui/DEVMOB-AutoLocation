@@ -1,0 +1,81 @@
+server:
+  port: ${GATEWAY_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns:
+              - "http://localhost:*"
+              - "http://127.0.0.1:*"
+              - "http://10.0.2.2:*"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: true
+            maxAge: 3600
+      routes:
+        # 1. User Service (Auth, RBAC, KYC License, RGPD)
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/users/**,/v3/api-docs/user-service
+          filters:
+            - RewritePath=/v3/api-docs/user-service, /v3/api-docs
+
+        # 2. Fleet Service (Vehicles, Geolocated Search, Maintenance)
+        - id: fleet-service
+          uri: ${FLEET_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/vehicles/**,/api/v1/maintenance/**,/v3/api-docs/fleet-service
+          filters:
+            - RewritePath=/v3/api-docs/fleet-service, /v3/api-docs
+
+        # 3. Booking Service (Reservations, Dynamic Pricing, Analytics)
+        - id: booking-service
+          uri: ${BOOKING_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/bookings/**,/api/v1/analytics/**,/v3/api-docs/booking-service
+          filters:
+            - RewritePath=/v3/api-docs/booking-service, /v3/api-docs
+
+        # 4. Payment & Notification Service (Stripe Test Mode, Receipts, Alerts)
+        - id: payment-notification-service
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/payments/**,/api/v1/notifications/**,/v3/api-docs/payment-service
+          filters:
+            - RewritePath=/v3/api-docs/payment-service, /v3/api-docs
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:devmob-autolocation-super-secret-jwt-key-change-me-2026}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: user-service
+        url: /v3/api-docs/user-service
+      - name: fleet-service
+        url: /v3/api-docs/fleet-service
+      - name: booking-service
+        url: /v3/api-docs/booking-service
+      - name: payment-notification-service
+        url: /v3/api-docs/payment-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
