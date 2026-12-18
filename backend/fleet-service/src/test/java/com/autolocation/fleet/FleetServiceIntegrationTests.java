@@ -1,0 +1,90 @@
+package com.autolocation.fleet;
+
+import com.autolocation.fleet.domain.model.*;
+import com.autolocation.fleet.dto.VehicleDtos.CreateVehicleRequest;
+import com.autolocation.fleet.dto.VehicleDtos.UpdateVehicleStatusRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.math.BigDecimal;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class FleetServiceIntegrationTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void createSearchGeolocateAndManageVehicleLifecycle() throws Exception {
+        var tesla = new CreateVehicleRequest(
+                "Tesla", "Model 3 Highland", 2025, "TEST-EV-001",
+                VehicleCategory.ELECTRIC, TransmissionType.AUTOMATIC, FuelType.ELECTRIC,
+                5, BigDecimal.valueOf(120), true,
+                "Tunis", 36.8065, 10.1815, 12000, null
+        );
+
+        // 1. CLIENT cannot create a vehicle (403 FORBIDDEN)
+        mockMvc.perform(post("/api/v1/vehicles")
+                        .header("X-User-Role", "CLIENT")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(tesla)))
+                .andExpect(status().isForbidden());
+
+        // 2. FLEET_MANAGER creates a vehicle (201 CREATED)
+        MvcResult created = mockMvc.perform(post("/api/v1/vehicles")
+                        .header("X-User-Role", "FLEET_MANAGER")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(tesla)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.brand").value("Tesla"))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"))
+                .andReturn();
+
+        String vehicleId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asText();
+
+        // 3. Public filtered search by category & chauffeur
+        mockMvc.perform(get("/api/v1/vehicles")
+                        .param("category", "ELECTRIC")
+                        .param("chauffeurAvailable", "true")
+                        .param("maxPrice", "150"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].licensePlate").value("TEST-EV-001"));
+
+        // 4. Geolocated search within 15km of Tunis center returns vehicle with distanceKm
+        mockMvc.perform(get("/api/v1/vehicles")
+                        .param("lat", "36.8100")
+                        .param("lng", "10.1800")
+                        .param("radiusKm", "15"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].distanceKm").isNumber());
+
+        // 5. Update status to MAINTENANCE -> excluded from default AVAILABLE search
+        mockMvc.perform(patch("/api/v1/vehicles/" + vehicleId + "/status")
+                        .header("X-User-Role", "ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new UpdateVehicleStatusRequest(VehicleStatus.MAINTENANCE))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("MAINTENANCE"));
+
+        mockMvc.perform(get("/api/v1/vehicles/stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maintenanceVehicles").value(1));
+    }
+}
