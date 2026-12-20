@@ -6,6 +6,7 @@ import '../blocs/auth/auth_bloc.dart';
 import '../blocs/vehicle_search/vehicle_search_bloc.dart';
 import '../themes/app_theme.dart';
 import '../widgets/vehicle_card.dart';
+import 'vehicle_detail_screen.dart';
 
 class VehicleSearchScreen extends StatefulWidget {
   const VehicleSearchScreen({super.key, required this.session});
@@ -189,11 +190,9 @@ class _VehicleSearchScreenState extends State<VehicleSearchScreen> {
         return VehicleCard(
           vehicle: vehicle,
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Selected ${vehicle.displayName} (€${vehicle.dailyPrice.toStringAsFixed(0)}/day) — Booking flow coming in Increment 2!',
-                ),
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => VehicleDetailScreen(vehicle: vehicle),
               ),
             );
           },
