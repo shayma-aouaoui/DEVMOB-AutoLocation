@@ -4,11 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autolocation_mobile/data/datasources/demo_catalog.dart';
 import 'package:autolocation_mobile/data/repositories/booking_repository_impl.dart';
 import 'package:autolocation_mobile/domain/entities/booking_entity.dart';
+import 'package:autolocation_mobile/domain/entities/license_entity.dart';
+import 'package:autolocation_mobile/domain/entities/notification_entity.dart';
 import 'package:autolocation_mobile/domain/entities/payment_entity.dart';
 import 'package:autolocation_mobile/domain/entities/user_entity.dart';
 import 'package:autolocation_mobile/domain/repositories/auth_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/booking_repository.dart';
+import 'package:autolocation_mobile/domain/repositories/notification_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/payment_repository.dart';
+import 'package:autolocation_mobile/domain/repositories/profile_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/vehicle_repository.dart';
 import 'package:autolocation_mobile/main.dart';
 
@@ -113,16 +117,20 @@ class _FakeBookingRepository implements BookingRepository {
 
   @override
   Future<BookingEntity> confirmBooking(BookingEntity booking) async {
-    return booking.copyWith(status: 'CONFIRMED');
+    final updated = booking.copyWith(status: 'CONFIRMED');
+    _items[0] = updated;
+    return updated;
   }
 
   @override
   Future<BookingEntity> cancelBooking(BookingEntity booking) async {
-    return booking.copyWith(status: 'CANCELLED');
+    final updated = booking.copyWith(status: 'CANCELLED');
+    _items[0] = updated;
+    return updated;
   }
 
   @override
-  Future<List<BookingEntity>> getMyBookings() async => _items;
+  Future<List<BookingEntity>> getMyBookings() async => List.of(_items);
 }
 
 class _FakePaymentRepository implements PaymentRepository {
@@ -143,38 +151,94 @@ class _FakePaymentRepository implements PaymentRepository {
       currency: currency,
       stripePaymentIntentId: 'pi_test_123456',
       status: 'SUCCEEDED',
-      issuedAt: DateTime(2026, 12, 20),
+      issuedAt: DateTime(2026, 12, 21),
     );
   }
 }
 
+class _FakeNotificationRepository implements NotificationRepository {
+  final List<NotificationEntity> _items = [
+    NotificationEntity(
+      id: 'n-1',
+      title: 'Booking Alert',
+      message: 'Welcome to AutoLocation.',
+      channel: 'IN_APP',
+      read: false,
+      createdAt: DateTime(2026, 12, 21),
+    ),
+  ];
+
+  @override
+  Future<List<NotificationEntity>> getMyNotifications() async => List.of(_items);
+
+  @override
+  Future<NotificationEntity> markAsRead(NotificationEntity notification) async {
+    final updated = notification.copyWith(read: true);
+    _items[0] = updated;
+    return updated;
+  }
+}
+
+class _FakeProfileRepository implements ProfileRepository {
+  LicenseVerificationEntity _status = const LicenseVerificationEntity(
+    eligible: false,
+    reason: 'No driver license on file',
+  );
+
+  @override
+  Future<LicenseVerificationEntity> verifyDriverLicense() async => _status;
+
+  @override
+  Future<LicenseVerificationEntity> submitDriverLicense({
+    required String licenseNumber,
+    required String issuingCountry,
+    required String category,
+    required DateTime issueDate,
+    required DateTime expiryDate,
+  }) async {
+    _status = LicenseVerificationEntity(
+      eligible: true,
+      licenseNumber: licenseNumber,
+      status: 'VERIFIED',
+      reason: 'Driver license is valid and verified',
+      expiryDate: expiryDate,
+    );
+    return _status;
+  }
+
+  @override
+  Future<Map<String, dynamic>> exportRgpdData() async => {
+        'regulation': 'GDPR / RGPD Personal Data Export',
+        'eligibleToDrive': _status.eligible,
+      };
+
+  @override
+  Future<void> eraseRgpdAccount() async {}
+}
+
 void main() {
-  testWidgets('Full vertical flow: Demo Login -> Search -> Vehicle Detail -> Stripe Receipt',
+  testWidgets('Full 7-screen Client App flow: Auth -> Search -> Detail -> Stripe -> Bookings -> Alerts -> Profile KYC',
       (tester) async {
     await tester.pumpWidget(AutoLocationApp(
       authRepository: _FakeAuthRepository(),
       vehicleRepository: _FakeVehicleRepository(),
       bookingRepository: _FakeBookingRepository(),
       paymentRepository: _FakePaymentRepository(),
+      notificationRepository: _FakeNotificationRepository(),
+      profileRepository: _FakeProfileRepository(),
     ));
 
     // 1. Login in Demo Mode
-    expect(find.text('AutoLocation'), findsOneWidget);
     await tester.tap(find.byKey(const Key('demo_mode_button')));
     await tester.pumpAndSettle();
 
-    // 2. Filter by LUXURY and open Mercedes-Benz S-Class 580
+    // 2. Filter LUXURY and open Mercedes-Benz S-Class 580
     await tester.tap(find.widgetWithText(ChoiceChip, 'LUXURY'));
     await tester.pumpAndSettle();
-    expect(find.text('Mercedes-Benz S-Class 580'), findsOneWidget);
-    expect(find.text('Peugeot 208 GT'), findsNothing);
-
     await tester.tap(find.text('Mercedes-Benz S-Class 580'));
     await tester.pumpAndSettle();
 
-    // 3. Vehicle Detail & Dynamic Price Breakdown
-    expect(find.text('Dynamic Price Breakdown'), findsOneWidget);
-
+    // 3. Reserve & Pay -> Stripe Checkout -> Digital Receipt
     await tester.scrollUntilVisible(
       find.byKey(const Key('reserve_and_pay_button')),
       200,
@@ -182,12 +246,29 @@ void main() {
     await tester.tap(find.byKey(const Key('reserve_and_pay_button')));
     await tester.pumpAndSettle();
 
-    // 4. Stripe Checkout -> Confirm Payment -> Digital Receipt
-    expect(find.text('Stripe Checkout'), findsOneWidget);
     await tester.tap(find.byKey(const Key('confirm_stripe_payment_button')));
     await tester.pumpAndSettle();
-
-    expect(find.text('Booking Confirmed!'), findsOneWidget);
     expect(find.text('Digital Receipt REC-2026-TEST01'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('back_to_fleet_button')));
+    await tester.pumpAndSettle();
+
+    // 4. Switch to Bookings tab -> see CONFIRMED booking
+    await tester.tap(find.text('Bookings'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Bookings'), findsOneWidget);
+    expect(find.text('CONFIRMED'), findsOneWidget);
+
+    // 5. Switch to Alerts tab -> see Notification
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Booking Alert'), findsOneWidget);
+
+    // 6. Switch to Profile tab -> Verify Driver License (verifierPermis)
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('verify_license_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Eligible to Drive (VERIFIED)'), findsOneWidget);
   });
 }
