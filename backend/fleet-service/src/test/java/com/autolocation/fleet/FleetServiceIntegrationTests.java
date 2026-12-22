@@ -1,6 +1,8 @@
 package com.autolocation.fleet;
 
 import com.autolocation.fleet.domain.model.*;
+import com.autolocation.fleet.dto.MaintenanceDtos.CreateMaintenanceRequest;
+import com.autolocation.fleet.dto.MaintenanceDtos.GeofenceCheckRequest;
 import com.autolocation.fleet.dto.VehicleDtos.CreateVehicleRequest;
 import com.autolocation.fleet.dto.VehicleDtos.UpdateVehicleStatusRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -86,5 +90,38 @@ class FleetServiceIntegrationTests {
         mockMvc.perform(get("/api/v1/vehicles/stats"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.maintenanceVehicles").value(1));
+
+        // 6. Schedule maintenance in TND, verify alert, then complete maintenance
+        var maintReq = new CreateMaintenanceRequest(
+                UUID.fromString(vehicleId),
+                MaintenanceType.INSPECTION,
+                LocalDate.now().plusDays(1),
+                BigDecimal.valueOf(250),
+                "Annual battery and brake check"
+        );
+        MvcResult maintRes = mockMvc.perform(post("/api/v1/maintenance")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(maintReq)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.currency").value("TND"))
+                .andReturn();
+
+        String maintId = objectMapper.readTree(maintRes.getResponse().getContentAsString()).get("id").asText();
+
+        mockMvc.perform(get("/api/v1/maintenance/alerts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].vehicleId").value(vehicleId));
+
+        mockMvc.perform(patch("/api/v1/maintenance/" + maintId + "/complete"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        // 7. Geofence check: far away coordinate -> insideZone = false
+        var breachReq = new GeofenceCheckRequest(33.8076, 10.8451, 50.0);
+        mockMvc.perform(post("/api/v1/vehicles/" + vehicleId + "/geofence")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(breachReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.insideZone").value(false));
     }
 }
