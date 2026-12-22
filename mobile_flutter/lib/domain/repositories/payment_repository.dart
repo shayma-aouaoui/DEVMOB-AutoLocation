@@ -5,6 +5,6 @@ abstract class PaymentRepository {
     required String bookingId,
     required double rentalAmount,
     required double cautionAmount,
-    String currency = 'EUR',
+    String currency = 'TND',
   });
 }

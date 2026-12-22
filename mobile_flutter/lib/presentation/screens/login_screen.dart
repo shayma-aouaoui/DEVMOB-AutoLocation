@@ -227,10 +227,32 @@ class _LoginScreenState extends State<LoginScreen> {
                             Icons.bolt,
                             color: AppColors.emeraldAccent,
                           ),
-                          label: const Text('Explore Fleet (Demo Mode)'),
+                          label: const Text('Explore Fleet (Client Demo)'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.emeraldAccent,
                             side: const BorderSide(color: AppColors.emeraldAccent),
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          key: const Key('demo_chauffeur_button'),
+                          onPressed: isLoading
+                              ? null
+                              : () => context.read<AuthBloc>().add(
+                                    const AuthDemoModeRequested(role: 'CHAUFFEUR'),
+                                  ),
+                          icon: const Icon(
+                            Icons.drive_eta,
+                            color: AppColors.electricCobalt,
+                          ),
+                          label: const Text('Chauffeur Mode (Driver Demo)'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.electricCobalt,
+                            side: const BorderSide(color: AppColors.electricCobalt),
                             minimumSize: const Size(double.infinity, 48),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),

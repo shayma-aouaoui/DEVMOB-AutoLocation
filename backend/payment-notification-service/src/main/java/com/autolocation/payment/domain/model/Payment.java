@@ -33,7 +33,7 @@ public class Payment {
     private BigDecimal cautionAmount;
 
     @Column(nullable = false, length = 10)
-    private String currency = "EUR";
+    private String currency = "TND";
 
     @Column(name = "stripe_payment_intent_id", nullable = false, unique = true, length = 100)
     private String stripePaymentIntentId;

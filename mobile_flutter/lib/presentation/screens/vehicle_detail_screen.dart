@@ -137,7 +137,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                               ),
                             ),
                             Text(
-                              '€${v.dailyPrice.toStringAsFixed(0)}/day',
+                              '${v.dailyPrice.toStringAsFixed(0)} TND/day',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
@@ -224,7 +224,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   title: const Text('Include Professional Chauffeur'),
                   subtitle: Text(
                     v.chauffeurAvailable
-                        ? '+€45/day • Private driver included'
+                        ? '+45 TND/day • Private driver included'
                         : 'Not available for this vehicle',
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
@@ -287,24 +287,24 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                               const Divider(height: 20, color: AppColors.slateBorder),
                               _PriceRow(
                                 label:
-                                    'Rental (${estimate.rentalDays} days × €${estimate.baseDailyPrice.toStringAsFixed(0)})',
-                                value: '€${estimate.rentalSubtotal.toStringAsFixed(2)}',
+                                    'Rental (${estimate.rentalDays} days × ${estimate.baseDailyPrice.toStringAsFixed(0)} TND)',
+                                value: '${estimate.rentalSubtotal.toStringAsFixed(2)} TND',
                               ),
                               if (estimate.chauffeurFee > 0)
                                 _PriceRow(
                                   label: 'Chauffeur Service',
-                                  value: '€${estimate.chauffeurFee.toStringAsFixed(2)}',
+                                  value: '${estimate.chauffeurFee.toStringAsFixed(2)} TND',
                                 ),
                               const Divider(height: 18, color: AppColors.slateBorder),
                               _PriceRow(
                                 label: 'Total Rental',
-                                value: '€${estimate.totalAmount.toStringAsFixed(2)}',
+                                value: '${estimate.totalAmount.toStringAsFixed(2)} TND',
                                 bold: true,
                                 highlight: true,
                               ),
                               _PriceRow(
                                 label: 'Refundable Caution Hold',
-                                value: '€${estimate.cautionAmount.toStringAsFixed(2)}',
+                                value: '${estimate.cautionAmount.toStringAsFixed(2)} TND',
                               ),
                             ],
                           ),

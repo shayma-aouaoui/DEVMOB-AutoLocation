@@ -142,7 +142,7 @@ public class BookingService {
                 bookingRepository.countByStatus(BookingStatus.CANCELLED),
                 bookingRepository.countByWithChauffeurTrue(),
                 bookingRepository.sumConfirmedRevenue(),
-                "EUR"
+                "TND"
         );
     }
 

@@ -62,7 +62,7 @@ public class Booking {
     private BigDecimal cautionAmount;
 
     @Column(nullable = false, length = 10)
-    private String currency = "EUR";
+    private String currency = "TND";
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 25)

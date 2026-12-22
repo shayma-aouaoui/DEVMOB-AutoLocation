@@ -146,7 +146,7 @@ class _BookingCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '€${booking.totalAmount.toStringAsFixed(2)}',
+                  '${booking.totalAmount.toStringAsFixed(2)} TND',
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,

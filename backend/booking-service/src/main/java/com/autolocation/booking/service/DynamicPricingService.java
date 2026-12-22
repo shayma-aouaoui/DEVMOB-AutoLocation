@@ -76,7 +76,7 @@ public class DynamicPricingService {
                 chauffeurFee,
                 totalAmount,
                 cautionAmount,
-                "EUR",
+                "TND",
                 note
         );
     }

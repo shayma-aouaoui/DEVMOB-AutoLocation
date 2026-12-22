@@ -36,7 +36,7 @@ class BookingRepositoryImpl implements BookingRepository {
         chauffeurFee: (data['chauffeurFee'] as num).toDouble(),
         totalAmount: (data['totalAmount'] as num).toDouble(),
         cautionAmount: (data['cautionAmount'] as num).toDouble(),
-        currency: data['currency']?.toString() ?? 'EUR',
+        currency: data['currency']?.toString() ?? 'TND',
         pricingNote: data['pricingNote']?.toString() ?? 'Standard daily rate',
       );
     } on DioException {
@@ -169,7 +169,7 @@ class BookingRepositoryImpl implements BookingRepository {
       dropoffCity: data['dropoffCity']?.toString() ?? 'Tunis',
       totalAmount: (data['totalAmount'] as num?)?.toDouble() ?? 0,
       cautionAmount: (data['cautionAmount'] as num?)?.toDouble() ?? 150,
-      currency: data['currency']?.toString() ?? 'EUR',
+      currency: data['currency']?.toString() ?? 'TND',
       status: data['status']?.toString() ?? 'PENDING_PAYMENT',
     );
   }
@@ -218,7 +218,7 @@ class BookingRepositoryImpl implements BookingRepository {
       chauffeurFee: chauffeurFee,
       totalAmount: total,
       cautionAmount: caution,
-      currency: 'EUR',
+      currency: 'TND',
       pricingNote: note,
     );
   }

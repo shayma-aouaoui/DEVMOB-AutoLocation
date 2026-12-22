@@ -84,17 +84,17 @@ class CheckoutReceiptScreen extends StatelessWidget {
                       const Divider(height: 24, color: AppColors.slateBorder),
                       _SummaryLine(
                         label: 'Rental Amount',
-                        value: '€${booking.totalAmount.toStringAsFixed(2)}',
+                        value: '${booking.totalAmount.toStringAsFixed(2)} TND',
                       ),
                       _SummaryLine(
                         label: 'Refundable Caution Hold',
-                        value: '€${booking.cautionAmount.toStringAsFixed(2)}',
+                        value: '${booking.cautionAmount.toStringAsFixed(2)} TND',
                       ),
                       const Divider(height: 20, color: AppColors.slateBorder),
                       _SummaryLine(
                         label: 'Total Authorized',
                         value:
-                            '€${(booking.totalAmount + booking.cautionAmount).toStringAsFixed(2)}',
+                            '${(booking.totalAmount + booking.cautionAmount).toStringAsFixed(2)} TND',
                         bold: true,
                       ),
                     ],
@@ -131,7 +131,7 @@ class CheckoutReceiptScreen extends StatelessWidget {
                 label: Text(
                   isPaying
                       ? 'Processing Stripe Test Payment...'
-                      : 'Pay €${booking.totalAmount.toStringAsFixed(2)} Now',
+                      : 'Pay ${booking.totalAmount.toStringAsFixed(2)} TND Now',
                 ),
               ),
             ],
@@ -189,15 +189,15 @@ class _DigitalReceiptView extends StatelessWidget {
                 const Divider(height: 20, color: AppColors.slateBorder),
                 _SummaryLine(
                   label: 'Rental Paid',
-                  value: '€${receipt.rentalAmount.toStringAsFixed(2)}',
+                  value: '${receipt.rentalAmount.toStringAsFixed(2)} TND',
                 ),
                 _SummaryLine(
                   label: 'Caution Held',
-                  value: '€${receipt.cautionHoldAmount.toStringAsFixed(2)}',
+                  value: '${receipt.cautionHoldAmount.toStringAsFixed(2)} TND',
                 ),
                 _SummaryLine(
                   label: 'Total Authorized',
-                  value: '€${receipt.totalAuthorized.toStringAsFixed(2)}',
+                  value: '${receipt.totalAuthorized.toStringAsFixed(2)} TND',
                   bold: true,
                 ),
               ],

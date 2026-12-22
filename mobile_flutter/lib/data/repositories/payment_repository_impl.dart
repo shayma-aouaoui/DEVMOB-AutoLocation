@@ -14,7 +14,7 @@ class PaymentRepositoryImpl implements PaymentRepository {
     required String bookingId,
     required double rentalAmount,
     required double cautionAmount,
-    String currency = 'EUR',
+    String currency = 'TND',
   }) async {
     try {
       final intentRes = await _apiClient.dio.post<Map<String, dynamic>>(

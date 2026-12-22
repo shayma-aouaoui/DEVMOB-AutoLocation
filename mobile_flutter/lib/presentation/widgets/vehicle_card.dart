@@ -68,9 +68,9 @@ class VehicleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '€${vehicle.dailyPrice.toStringAsFixed(0)}',
+                        '${vehicle.dailyPrice.toStringAsFixed(0)} TND',
                         style: const TextStyle(
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: AppColors.emeraldAccent,
                         ),

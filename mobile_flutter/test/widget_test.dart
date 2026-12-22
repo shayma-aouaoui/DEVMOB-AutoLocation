@@ -4,12 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autolocation_mobile/data/datasources/demo_catalog.dart';
 import 'package:autolocation_mobile/data/repositories/booking_repository_impl.dart';
 import 'package:autolocation_mobile/domain/entities/booking_entity.dart';
+import 'package:autolocation_mobile/domain/entities/chauffeur_mission_entity.dart';
 import 'package:autolocation_mobile/domain/entities/license_entity.dart';
 import 'package:autolocation_mobile/domain/entities/notification_entity.dart';
 import 'package:autolocation_mobile/domain/entities/payment_entity.dart';
 import 'package:autolocation_mobile/domain/entities/user_entity.dart';
 import 'package:autolocation_mobile/domain/repositories/auth_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/booking_repository.dart';
+import 'package:autolocation_mobile/domain/repositories/chauffeur_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/notification_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/payment_repository.dart';
 import 'package:autolocation_mobile/domain/repositories/profile_repository.dart';
@@ -25,8 +27,10 @@ class _FakeAuthRepository implements AuthRepository {
       isDemoMode: true,
       user: UserEntity(
         id: 'u-1',
-        email: 'client@autolocation.test',
-        firstName: 'Sheima',
+        email: role == 'CHAUFFEUR'
+            ? 'chauffeur@autolocation.test'
+            : 'client@autolocation.test',
+        firstName: role == 'CHAUFFEUR' ? 'Karim' : 'Sheima',
         lastName: 'Dev',
         role: role,
       ),
@@ -139,7 +143,7 @@ class _FakePaymentRepository implements PaymentRepository {
     required String bookingId,
     required double rentalAmount,
     required double cautionAmount,
-    String currency = 'EUR',
+    String currency = 'TND',
   }) async {
     return DigitalReceiptEntity(
       receiptNumber: 'REC-2026-TEST01',
@@ -151,7 +155,7 @@ class _FakePaymentRepository implements PaymentRepository {
       currency: currency,
       stripePaymentIntentId: 'pi_test_123456',
       status: 'SUCCEEDED',
-      issuedAt: DateTime(2026, 12, 21),
+      issuedAt: DateTime(2026, 12, 22),
     );
   }
 }
@@ -164,7 +168,7 @@ class _FakeNotificationRepository implements NotificationRepository {
       message: 'Welcome to AutoLocation.',
       channel: 'IN_APP',
       read: false,
-      createdAt: DateTime(2026, 12, 21),
+      createdAt: DateTime(2026, 12, 22),
     ),
   ];
 
@@ -216,29 +220,64 @@ class _FakeProfileRepository implements ProfileRepository {
   Future<void> eraseRgpdAccount() async {}
 }
 
-void main() {
-  testWidgets('Full 7-screen Client App flow: Auth -> Search -> Detail -> Stripe -> Bookings -> Alerts -> Profile KYC',
-      (tester) async {
-    await tester.pumpWidget(AutoLocationApp(
+class _FakeChauffeurRepository implements ChauffeurRepository {
+  final List<ChauffeurMissionEntity> _missions = [
+    const ChauffeurMissionEntity(
+      id: 'mis-1',
+      vehicleName: 'Mercedes-Benz S-Class 580',
+      pickupCity: 'Tunis Carthage Airport',
+      dropoffCity: 'Hammamet Yasmine',
+      rentalDays: 4,
+      earningsTnd: 180.0,
+      status: 'AVAILABLE',
+    ),
+  ];
+
+  @override
+  Future<List<ChauffeurMissionEntity>> getMissions() async => List.of(_missions);
+
+  @override
+  Future<ChauffeurMissionEntity> advanceMissionStatus(
+    ChauffeurMissionEntity mission,
+  ) async {
+    final next = switch (mission.status) {
+      'AVAILABLE' => 'ACCEPTED',
+      'ACCEPTED' => 'IN_PROGRESS',
+      _ => 'COMPLETED',
+    };
+    final updated = mission.copyWith(status: next);
+    _missions[0] = updated;
+    return updated;
+  }
+}
+
+AutoLocationApp _buildApp() => AutoLocationApp(
       authRepository: _FakeAuthRepository(),
       vehicleRepository: _FakeVehicleRepository(),
       bookingRepository: _FakeBookingRepository(),
       paymentRepository: _FakePaymentRepository(),
       notificationRepository: _FakeNotificationRepository(),
       profileRepository: _FakeProfileRepository(),
-    ));
+      chauffeurRepository: _FakeChauffeurRepository(),
+    );
 
-    // 1. Login in Demo Mode
+void main() {
+  testWidgets(
+      'Client Mode 7-screen flow with TND prices: Auth -> Search -> Detail -> Stripe -> Bookings -> Alerts -> Profile KYC',
+      (tester) async {
+    await tester.pumpWidget(_buildApp());
+
     await tester.tap(find.byKey(const Key('demo_mode_button')));
     await tester.pumpAndSettle();
 
-    // 2. Filter LUXURY and open Mercedes-Benz S-Class 580
+    // Prices display in TND
+    expect(find.textContaining('TND'), findsWidgets);
+
     await tester.tap(find.widgetWithText(ChoiceChip, 'LUXURY'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mercedes-Benz S-Class 580'));
     await tester.pumpAndSettle();
 
-    // 3. Reserve & Pay -> Stripe Checkout -> Digital Receipt
     await tester.scrollUntilVisible(
       find.byKey(const Key('reserve_and_pay_button')),
       200,
@@ -253,22 +292,42 @@ void main() {
     await tester.tap(find.byKey(const Key('back_to_fleet_button')));
     await tester.pumpAndSettle();
 
-    // 4. Switch to Bookings tab -> see CONFIRMED booking
     await tester.tap(find.text('Bookings'));
     await tester.pumpAndSettle();
-    expect(find.text('My Bookings'), findsOneWidget);
     expect(find.text('CONFIRMED'), findsOneWidget);
 
-    // 5. Switch to Alerts tab -> see Notification
     await tester.tap(find.text('Alerts'));
     await tester.pumpAndSettle();
     expect(find.text('Booking Alert'), findsOneWidget);
 
-    // 6. Switch to Profile tab -> Verify Driver License (verifierPermis)
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('verify_license_button')));
     await tester.pumpAndSettle();
     expect(find.text('Eligible to Drive (VERIFIED)'), findsOneWidget);
+  });
+
+  testWidgets('Chauffeur Mode dual-role flow: Accept -> Start -> Complete mission in TND',
+      (tester) async {
+    await tester.pumpWidget(_buildApp());
+
+    await tester.tap(find.byKey(const Key('demo_chauffeur_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chauffeur Missions'), findsOneWidget);
+    expect(find.text('+180 TND'), findsOneWidget);
+
+    // AVAILABLE -> ACCEPTED -> IN_PROGRESS -> COMPLETED
+    await tester.tap(find.byKey(const Key('mission_action_mis-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start Trip'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('mission_action_mis-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Complete Trip'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('mission_action_mis-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsWidgets);
   });
 }

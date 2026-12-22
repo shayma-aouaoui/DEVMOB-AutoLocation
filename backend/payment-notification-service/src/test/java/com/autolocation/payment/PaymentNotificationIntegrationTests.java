@@ -38,7 +38,7 @@ class PaymentNotificationIntegrationTests {
                 bookingId,
                 BigDecimal.valueOf(350.00),
                 BigDecimal.valueOf(150.00),
-                "EUR"
+                "TND"
         );
 
         MvcResult intentRes = mockMvc.perform(post("/api/v1/payments/intent")

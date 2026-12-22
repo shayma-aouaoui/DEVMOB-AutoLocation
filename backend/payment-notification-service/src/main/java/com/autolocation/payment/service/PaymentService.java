@@ -54,7 +54,7 @@ public class PaymentService {
     public PaymentResponse createPaymentIntent(UUID userId, CreatePaymentIntentRequest request) {
         String currency = (request.currency() != null && !request.currency().isBlank())
                 ? request.currency().trim().toUpperCase()
-                : "EUR";
+                : "TND";
 
         var stripeResult = stripeGatewayClient.createTestPaymentIntent(
                 request.bookingId(),
