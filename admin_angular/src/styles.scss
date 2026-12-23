@@ -1,0 +1,25 @@
+:root {
+  --bg-obsidian: #0b0f17;
+  --surface-slate: #141b29;
+  --border-slate: #243047;
+  --primary-navy: #0d47a1;
+  --electric-cobalt: #1e88e5;
+  --emerald-accent: #10b981;
+  --warning-amber: #f59e0b;
+  --danger-crimson: #ef4444;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  min-height: 100vh;
+}

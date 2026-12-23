@@ -1,0 +1,201 @@
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">AutoLocation</div>
+      <div class="brand-sub">Admin Control Tower</div>
+    </div>
+
+    <nav class="nav">
+      <button [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
+        Overview &amp; KPIs
+      </button>
+      <button [class.active]="activeTab() === 'fleet'" (click)="activeTab.set('fleet')">
+        Fleet Management
+      </button>
+      <button [class.active]="activeTab() === 'maintenance'" (click)="activeTab.set('maintenance')">
+        Maintenance Alerts ({{ alerts().length }})
+      </button>
+      <button [class.active]="activeTab() === 'geofence'" (click)="activeTab.set('geofence')">
+        GPS Geofencing
+      </button>
+    </nav>
+
+    <div class="mode-badge" [class.demo]="isDemoMode()">
+      {{ isDemoMode() ? 'Demo Data Mode' : 'Live Gateway (:8080)' }}
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <h1>
+        @switch (activeTab()) {
+          @case ('overview') { Operational Overview }
+          @case ('fleet') { Fleet Catalog &amp; Status }
+          @case ('maintenance') { Preventive Maintenance &amp; Alerts }
+          @case ('geofence') { Real-Time GPS Geofencing }
+        }
+      </h1>
+      <span class="currency-pill">Currency: TND</span>
+    </header>
+
+    <!-- 1. OVERVIEW -->
+    @if (activeTab() === 'overview') {
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Fleet</span>
+          <strong class="kpi-value">{{ fleetStats()?.totalVehicles ?? 0 }}</strong>
+          <span class="kpi-sub">{{ availabilityPercent() }}% available</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Confirmed Revenue</span>
+          <strong class="kpi-value emerald">
+            {{ (analytics()?.totalConfirmedRevenue ?? 0) | number:'1.0-0' }} TND
+          </strong>
+          <span class="kpi-sub">{{ analytics()?.confirmedBookings ?? 0 }} confirmed trips</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Chauffeur Bookings</span>
+          <strong class="kpi-value cobalt">{{ analytics()?.chauffeurBookings ?? 0 }}</strong>
+          <span class="kpi-sub">out of {{ analytics()?.totalBookings ?? 0 }} total</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Maintenance Alerts</span>
+          <strong class="kpi-value amber">{{ alerts().length }}</strong>
+          <span class="kpi-sub">in service or &ge; 60,000 km</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Fleet Availability Health</h2>
+        <div class="progress-track">
+          <div class="progress-fill" [style.width.%]="availabilityPercent()"></div>
+        </div>
+        <div class="legend">
+          <span>Available: {{ fleetStats()?.availableVehicles ?? 0 }}</span>
+          <span>Rented: {{ fleetStats()?.rentedVehicles ?? 0 }}</span>
+          <span>Maintenance: {{ fleetStats()?.maintenanceVehicles ?? 0 }}</span>
+        </div>
+      </section>
+    }
+
+    <!-- 2. FLEET MANAGEMENT -->
+    @if (activeTab() === 'fleet') {
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Active Vehicles</h2>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Filter by brand, city, or plate..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Vehicle</th>
+              <th>Plate</th>
+              <th>City</th>
+              <th>Category</th>
+              <th>Daily Rate</th>
+              <th>Mileage</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of filteredVehicles(); track v.id) {
+              <tr>
+                <td><strong>{{ v.brand }} {{ v.model }}</strong> ({{ v.modelYear }})</td>
+                <td>{{ v.licensePlate }}</td>
+                <td>{{ v.city }}</td>
+                <td>{{ v.category }}</td>
+                <td class="emerald">{{ v.dailyPrice }} TND</td>
+                <td>{{ v.mileageKm | number }} km</td>
+                <td>
+                  <span class="status-pill" [class]="v.status.toLowerCase()">
+                    {{ v.status }}
+                  </span>
+                </td>
+                <td>
+                  <button class="btn-small" (click)="toggleVehicleMaintenance(v)">
+                    {{ v.status === 'MAINTENANCE' ? 'Restore' : 'Service' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <!-- 3. MAINTENANCE ALERTS -->
+    @if (activeTab() === 'maintenance') {
+      <section class="panel">
+        <h2>Maintenance &amp; High-Mileage Alerts</h2>
+        @for (alert of alerts(); track alert.vehicleId) {
+          <div class="alert-row">
+            <div>
+              <strong>{{ alert.vehicleName }}</strong> ({{ alert.licensePlate }})
+              <div class="alert-reason">{{ alert.reason }} • {{ alert.mileageKm | number }} km</div>
+            </div>
+            <span class="status-pill maintenance">{{ alert.status }}</span>
+          </div>
+        } @empty {
+          <p class="empty-state">All vehicles are healthy and within mileage thresholds.</p>
+        }
+      </section>
+    }
+
+    <!-- 4. GPS GEOFENCING -->
+    @if (activeTab() === 'geofence') {
+      <section class="panel">
+        <h2>GPS Geofence Zone Validator</h2>
+        <div class="geo-form">
+          <label>
+            Vehicle
+            <select [(ngModel)]="selectedVehicleId">
+              @for (v of vehicles(); track v.id) {
+                <option [value]="v.id">{{ v.brand }} {{ v.model }} ({{ v.city }} Hub)</option>
+              }
+            </select>
+          </label>
+          <label>
+            Reported Latitude
+            <input type="number" step="0.001" [(ngModel)]="testLat" />
+          </label>
+          <label>
+            Reported Longitude
+            <input type="number" step="0.001" [(ngModel)]="testLng" />
+          </label>
+          <label>
+            Allowed Radius (km)
+            <input type="number" [(ngModel)]="allowedRadiusKm" />
+          </label>
+        </div>
+
+        <div class="geo-actions">
+          <button class="btn-primary" (click)="runGeofenceCheck()">Run Geofence Check</button>
+          <button class="btn-secondary" (click)="applyGeoPreset(36.81, 10.18)">
+            Preset: Tunis Center
+          </button>
+          <button class="btn-secondary" (click)="applyGeoPreset(33.8076, 10.8451)">
+            Preset: Djerba (Far)
+          </button>
+        </div>
+
+        @if (geofenceResult(); as res) {
+          <div class="geo-result" [class.breach]="!res.insideZone">
+            <strong>{{ res.insideZone ? 'INSIDE ZONE' : 'GEOFENCE BREACH' }}</strong>
+            <p>{{ res.alertMessage }}</p>
+            <small>
+              Hub: {{ res.hubCity }} • Distance: {{ res.distanceFromHubKm }} km / Limit: {{ res.allowedRadiusKm }} km
+            </small>
+          </div>
+        }
+      </section>
+    }
+  </main>
+</div>
