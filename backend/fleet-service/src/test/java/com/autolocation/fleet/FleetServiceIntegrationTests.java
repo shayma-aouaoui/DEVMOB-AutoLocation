@@ -123,5 +123,16 @@ class FleetServiceIntegrationTests {
                         .content(objectMapper.writeValueAsString(breachReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.insideZone").value(false));
+
+        // 8. AI Recommendations: returns available Tesla with high matchScore & TND currency
+        mockMvc.perform(get("/api/v1/vehicles/recommendations")
+                        .param("city", "Tunis")
+                        .param("maxBudgetTnd", "150")
+                        .param("withChauffeur", "true")
+                        .param("preferEco", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].vehicleId").value(vehicleId))
+                .andExpect(jsonPath("$[0].currency").value("TND"))
+                .andExpect(jsonPath("$[0].matchScore").value(100));
     }
 }
