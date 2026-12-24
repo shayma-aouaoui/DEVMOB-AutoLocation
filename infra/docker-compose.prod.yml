@@ -1,0 +1,137 @@
+# =============================================================================
+# DEVMOB-AutoLocation — Full-Stack Production Docker Compose
+# Launches PostgreSQL, Redis, Apache Kafka, all 5 Spring Boot Microservices,
+# and the Angular 18 Admin Control Tower behind Nginx.
+#
+# Usage:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml up -d --build
+# =============================================================================
+services:
+  user-service:
+    build:
+      context: ../backend/user-service
+      dockerfile: Dockerfile
+    container_name: autolocation-user-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-autolocation}
+      POSTGRES_USER: ${POSTGRES_USER:-autolocation_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_password}
+      JWT_SECRET: ${JWT_SECRET:-devmob-autolocation-super-secret-jwt-key-change-me-2026}
+    ports:
+      - "8081:8081"
+    networks:
+      - autolocation-net
+
+  fleet-service:
+    build:
+      context: ../backend/fleet-service
+      dockerfile: Dockerfile
+    container_name: autolocation-fleet-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-autolocation}
+      POSTGRES_USER: ${POSTGRES_USER:-autolocation_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SEED_ENABLED: "true"
+      SEED_COUNT: "1050"
+    ports:
+      - "8082:8082"
+    networks:
+      - autolocation-net
+
+  booking-service:
+    build:
+      context: ../backend/booking-service
+      dockerfile: Dockerfile
+    container_name: autolocation-booking-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-autolocation}
+      POSTGRES_USER: ${POSTGRES_USER:-autolocation_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    ports:
+      - "8083:8083"
+    networks:
+      - autolocation-net
+
+  payment-notification-service:
+    build:
+      context: ../backend/payment-notification-service
+      dockerfile: Dockerfile
+    container_name: autolocation-payment-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-autolocation}
+      POSTGRES_USER: ${POSTGRES_USER:-autolocation_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_dev_password}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_replace_with_your_test_key}
+    ports:
+      - "8084:8084"
+    networks:
+      - autolocation-net
+
+  api-gateway:
+    build:
+      context: ../backend/api-gateway
+      dockerfile: Dockerfile
+    container_name: autolocation-api-gateway
+    restart: unless-stopped
+    depends_on:
+      - user-service
+      - fleet-service
+      - booking-service
+      - payment-notification-service
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      FLEET_SERVICE_URL: http://fleet-service:8082
+      BOOKING_SERVICE_URL: http://booking-service:8083
+      PAYMENT_SERVICE_URL: http://payment-notification-service:8084
+      JWT_SECRET: ${JWT_SECRET:-devmob-autolocation-super-secret-jwt-key-change-me-2026}
+    ports:
+      - "8080:8080"
+    networks:
+      - autolocation-net
+
+  admin-web:
+    build:
+      context: ../admin_angular
+      dockerfile: Dockerfile
+    container_name: autolocation-admin-web
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "4200:80"
+    networks:
+      - autolocation-net

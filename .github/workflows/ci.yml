@@ -13,8 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check docker-compose syntax
-        run: docker compose -f infra/docker-compose.yml config --quiet
+      - name: Check docker-compose syntax (dev & prod)
+        run: |
+          docker compose -f infra/docker-compose.yml config --quiet
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.prod.yml config --quiet
 
   # 2. Backend Spring Boot tests (activates automatically once pom.xml exists)
   backend-tests:
