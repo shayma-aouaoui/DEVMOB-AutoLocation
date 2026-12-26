@@ -54,5 +54,7 @@ yarn-error.log*
 infra/data/
 *.pid
 
-# Large binary specs
+# Large binary specs & local READMEs
 *.pdf
+README.md
+
